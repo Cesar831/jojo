@@ -1,0 +1,2068 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>MATELOOP - Mascota Matemática AR Mejorada</title>
+    <meta name="description" content="Mascota matemática interactiva en Realidad Aumentada - MATELOOP por César Gonzales Paz">
+    <meta name="author" content="César Gonzales Paz - MATELOOP">
+    
+    <!-- Librerías AR.js y A-Frame más estables -->
+    <script src="https://aframe.io/releases/1.2.0/aframe.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/gh/AR-js-org/AR.js@3.3.2/aframe/build/aframe-ar.min.js"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            -khtml-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: fixed;
+            width: 100%;
+            height: 100%;
+        }
+
+        .container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            min-height: 100vh;
+            padding: 10px;
+            position: relative;
+            overflow-y: auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 20px;
+            animation: fadeInDown 1s ease-out;
+        }
+
+        .header h1 {
+            font-size: 2rem;
+            margin-bottom: 5px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+            font-weight: bold;
+        }
+
+        .header h2 {
+            font-size: 0.9rem;
+            opacity: 0.9;
+            font-weight: 300;
+        }
+
+        .header p {
+            font-size: 1rem;
+            opacity: 0.95;
+            margin-top: 5px;
+        }
+
+        .robot-logo {
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            border-radius: 15px;
+            margin: 0 auto 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.8rem;
+            animation: robotFloat 3s ease-in-out infinite;
+        }
+
+        .marker-section {
+            background: rgba(255,255,255,0.95);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            text-align: center;
+            margin-bottom: 20px;
+            max-width: 400px;
+            width: 100%;
+            animation: fadeInUp 1s ease-out;
+        }
+
+        .marker-section h3 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.1rem;
+        }
+
+        .hiro-marker {
+            width: 120px;
+            height: 120px;
+            background: white;
+            border: 3px solid #000;
+            margin: 10px auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.3s ease;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+
+        .hiro-marker:hover {
+            transform: scale(1.05);
+        }
+
+        .hiro-pattern {
+            width: 100px;
+            height: 100px;
+            background: #000;
+            position: relative;
+            border-radius: 4px;
+        }
+
+        .hiro-pattern::before {
+            content: '';
+            position: absolute;
+            top: 8px;
+            left: 8px;
+            width: 50px;
+            height: 20px;
+            background: white;
+        }
+
+        .hiro-pattern::after {
+            content: '';
+            position: absolute;
+            bottom: 8px;
+            right: 8px;
+            width: 20px;
+            height: 50px;
+            background: white;
+        }
+
+        .hiro-center {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 16px;
+            height: 16px;
+            background: white;
+            border-radius: 2px;
+        }
+
+        .download-info {
+            background: #f8f9fa;
+            border-left: 4px solid #667eea;
+            padding: 12px;
+            margin: 15px 0;
+            border-radius: 5px;
+            text-align: left;
+            font-size: 0.9rem;
+        }
+
+        .download-info h4 {
+            color: #667eea;
+            margin-bottom: 8px;
+            font-size: 1rem;
+        }
+
+        .download-info p {
+            color: #666;
+            line-height: 1.4;
+            margin: 3px 0;
+        }
+
+        .calibration-tips {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            border-radius: 8px;
+            padding: 12px;
+            margin: 15px 0;
+            font-size: 0.85rem;
+            text-align: left;
+        }
+
+        .calibration-tips h5 {
+            color: #856404;
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+        }
+
+        .calibration-tips ul {
+            margin-left: 15px;
+            color: #856404;
+        }
+
+        .calibration-tips li {
+            margin: 5px 0;
+            line-height: 1.3;
+        }
+
+        .start-button {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 15px 35px;
+            border-radius: 25px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 6px 15px rgba(102,126,234,0.3);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            width: 100%;
+            max-width: 300px;
+        }
+
+        .start-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102,126,234,0.4);
+        }
+
+        .help-button {
+            background: rgba(255,255,255,0.2);
+            color: white;
+            border: 2px solid rgba(255,255,255,0.3);
+            padding: 10px 25px;
+            border-radius: 20px;
+            font-size: 0.95rem;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 12px;
+            width: 100%;
+            max-width: 300px;
+            transition: all 0.3s ease;
+        }
+
+        .help-button:hover {
+            background: rgba(255,255,255,0.3);
+        }
+
+        .instructions {
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 12px;
+            padding: 18px;
+            color: white;
+            max-width: 450px;
+            width: 100%;
+            border: 1px solid rgba(255,255,255,0.2);
+            animation: fadeIn 1.5s ease-out;
+        }
+
+        .instructions h3 {
+            margin-bottom: 15px;
+            color: #fff;
+            font-size: 1.1rem;
+        }
+
+        .instructions ol {
+            list-style: none;
+            padding: 0;
+            counter-reset: step-counter;
+        }
+
+        .instructions li {
+            margin: 10px 0;
+            padding-left: 35px;
+            position: relative;
+            line-height: 1.4;
+            counter-increment: step-counter;
+            font-size: 0.9rem;
+        }
+
+        .instructions li:before {
+            content: counter(step-counter);
+            position: absolute;
+            left: 0;
+            top: 0;
+            background: #667eea;
+            color: white;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 0.8rem;
+        }
+
+        .tip-box {
+            margin-top: 15px;
+            padding: 12px;
+            background: rgba(102,126,234,0.2);
+            border-radius: 8px;
+            border-left: 3px solid #667eea;
+            font-size: 0.85rem;
+        }
+
+        .tip-box strong {
+            color: #fff;
+        }
+
+        /* ====== AR VIEW ====== */
+        .ar-view {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1000;
+        }
+
+        #arScene {
+            width: 100% !important;
+            height: 100% !important;
+        }
+
+        /* ====== LOADING ====== */
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.9);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            color: white;
+            font-size: 1.1rem;
+            flex-direction: column;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid rgba(255,255,255,0.3);
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 20px;
+        }
+
+        .status-text {
+            text-align: center;
+            font-size: 1rem;
+            padding: 0 30px;
+            max-width: 350px;
+        }
+
+        /* ====== AR UI CONTROLS ====== */
+        .ar-controls {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1001;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .ar-status {
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 12px 20px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            text-align: center;
+            animation: pulse 2s infinite;
+            max-width: 320px;
+            border: 2px solid rgba(255,255,255,0.2);
+        }
+
+        .close-ar-btn {
+            background: rgba(231,76,60,0.9);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 25px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 1rem;
+        }
+
+        .close-ar-btn:hover {
+            background: rgba(231,76,60,1);
+            transform: scale(1.05);
+        }
+
+        .debug-info {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            background: rgba(0,0,0,0.7);
+            color: white;
+            padding: 8px;
+            border-radius: 5px;
+            font-size: 0.7rem;
+            z-index: 1003;
+            display: none;
+        }
+
+        /* ====== QUIZ AR UI ====== */
+        .quiz-overlay {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1002;
+            background: rgba(255,255,255,0.95);
+            border-radius: 15px;
+            padding: 18px;
+            max-width: 340px;
+            width: calc(100% - 40px);
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+            display: none;
+            border: 2px solid #667eea;
+        }
+
+        .quiz-question {
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 18px;
+            line-height: 1.4;
+        }
+
+        .quiz-counter {
+            font-size: 0.85rem;
+            color: #667eea;
+            margin-bottom: 12px;
+            font-weight: bold;
+        }
+
+        .quiz-score {
+            font-size: 0.9rem;
+            color: #4a90e2;
+            margin-bottom: 18px;
+            font-weight: bold;
+        }
+
+        .answer-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 18px;
+        }
+
+        .answer-btn {
+            background: #e3f2fd;
+            border: 2px solid #2196f3;
+            color: #1976d2;
+            padding: 15px 10px;
+            border-radius: 10px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.95rem;
+        }
+
+        .answer-btn:hover {
+            background: #bbdefb;
+            transform: scale(1.05);
+        }
+
+        .answer-btn.correct {
+            background: #4caf50;
+            border-color: #4caf50;
+            color: white;
+            animation: correctPulse 0.6s ease;
+        }
+
+        .answer-btn.incorrect {
+            background: #f44336;
+            border-color: #f44336;
+            color: white;
+            animation: shake 0.5s ease;
+        }
+
+        .robot-message {
+            font-size: 0.9rem;
+            color: #667eea;
+            font-style: italic;
+            min-height: 25px;
+            line-height: 1.3;
+        }
+
+        /* ====== ANIMACIONES ====== */
+        @keyframes fadeInDown {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes robotFloat {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-8px) rotate(3deg); }
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        @keyframes correctPulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        /* ====== RESPONSIVE ====== */
+        @media (max-width: 480px) {
+            .header h1 { font-size: 1.8rem; }
+            .container { padding: 8px; }
+            .marker-section { padding: 15px; }
+            .instructions { padding: 15px; }
+            .quiz-overlay { max-width: 310px; }
+            .hiro-marker { width: 100px; height: 100px; }
+            .hiro-pattern { width: 80px; height: 80px; }
+        }
+
+        @media (max-height: 600px) {
+            .container { justify-content: flex-start; padding-top: 5px; }
+            .header { margin-bottom: 15px; }
+            .marker-section { margin-bottom: 15px; }
+            .instructions { padding: 12px; }
+        }
+
+        @media screen and (orientation: landscape) and (max-height: 500px) {
+            .container { 
+                flex-direction: row; 
+                flex-wrap: wrap; 
+                justify-content: space-around;
+                align-items: flex-start;
+            }
+            .header { width: 100%; margin-bottom: 10px; }
+            .marker-section { max-width: 300px; margin-right: 10px; }
+            .instructions { max-width: 300px; }
+        }
+    </style>
+</head>
+<body>
+    <!-- ====== PANTALLA PRINCIPAL ====== -->
+    <div class="container" id="mainContainer">
+        <div class="header">
+            <div class="robot-logo">🐱</div>
+            <h1>🐱 MASCOTA MATEMÁTICA AR</h1>
+            <h2>César Gonzales Paz - Versión Mejorada</h2>
+            <p>¡Gato inteligente con cuestionario AR optimizado!</p>
+        </div>
+
+        <div class="marker-section">
+            <h3>🎯 Escaneador de Mascota</h3>
+            
+            <div class="hiro-marker" onclick="downloadMarker()">
+                <div class="hiro-pattern">
+                    <div class="hiro-center"></div>
+                </div>
+            </div>
+
+            <div class="download-info">
+                <h4>📥 Obtener marcador optimizado:</h4>
+                <p>• Toca el marcador para descargarlo en alta calidad</p>
+                <p>• Imprímelo en papel blanco (mínimo 10x10 cm)</p>
+                <p>• Asegúrate de que se imprima completamente negro</p>
+                <p>• ¡Escanéalo para invocar la mascota!</p>
+            </div>
+
+            <div class="calibration-tips">
+                <h5>🎯 Tips para mejor detección:</h5>
+                <ul>
+                    <li>Usa buena iluminación (evita sombras)</li>
+                    <li>Mantén el marcador plano y sin dobleces</li>
+                    <li>Coloca el teléfono a 20-40 cm del marcador</li>
+                    <li>Mueve lentamente hasta que aparezca la mascota</li>
+                    <li>Si no detecta: limpia la cámara y reintenta</li>
+                </ul>
+            </div>
+
+            <button class="start-button" onclick="startARExperience()">
+                🚀 INVOCAR MASCOTA AR
+            </button>
+            
+            <button class="help-button" onclick="showHelpOptions()">
+                ❓ ¿Problemas con la cámara?
+            </button>
+        </div>
+
+        <div class="instructions">
+            <h3>🐱 Cómo usar la Mascota Matemática:</h3>
+            <ol>
+                <li><strong>Descarga e imprime</strong> el marcador Hiro en alta calidad</li>
+                <li><strong>Permite cámara</strong> cuando se solicite (muy importante)</li>
+                <li><strong>Usa buena iluminación</strong> y mantén el marcador plano</li>
+                <li><strong>Escanea lentamente</strong> hasta que aparezca la mascota</li>
+                <li><strong>La mascota te guiará</strong> en el cuestionario matemático</li>
+                <li><strong>Responde preguntas</strong> tocando los botones</li>
+                <li><strong>¡Completa el desafío</strong> y celebra con la mascota!</li>
+            </ol>
+            
+            <div class="tip-box">
+                <strong>🎯 Consejos de la mascota mejorada:</strong><br>
+                • Mejor detección con iluminación uniforme<br>
+                • El marcador debe estar completamente visible<br>
+                • Chrome/Safari funcionan mejor en móvil<br>
+                • Si no detecta: aleja/acerca el teléfono lentamente<br>
+                • La mascota aparece al reconocer el marcador correctamente
+            </div>
+        </div>
+    </div>
+
+    <!-- ====== LOADING ====== -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="spinner"></div>
+        <div class="status-text" id="statusText">Activando mascota matemática mejorada...</div>
+    </div>
+
+    <!-- ====== DEBUG INFO ====== -->
+    <div class="debug-info" id="debugInfo">
+        Cámara: <span id="cameraStatus">❓</span><br>
+        Marcador: <span id="markerStatus">❓</span><br>
+        AR.js: <span id="arjsStatus">❓</span>
+    </div>
+
+    <!-- ====== AR VIEW ====== -->
+    <div class="ar-view" id="arView">
+        <a-scene
+            id="arScene"
+            embedded
+            arjs="sourceType: webcam; 
+                  debugUIEnabled: false; 
+                  detectionMode: mono_and_matrix; 
+                  matrixCodeType: 3x3;
+                  patternRatio: 0.8;
+                  maxDetectionRate: 60;
+                  canvasWidth: 640;
+                  canvasHeight: 480;"
+            vr-mode-ui="enabled: false"
+            renderer="logarithmicDepthBuffer: true; antialias: true; colorManagement: true; precision: medium;"
+            background="transparent">
+            
+            <!-- ====== MARCADOR HIRO CON CONFIGURACIÓN OPTIMIZADA ====== -->
+            <a-marker 
+                preset="hiro" 
+                id="robotMarker"
+                markerhandler
+                smooth="true"
+                smoothCount="5"
+                smoothTolerance="0.01"
+                smoothThreshold="2">
+
+                <!-- ====== MASCOTA 3D MEJORADA ====== -->
+                <a-entity id="robotEntity" position="0 0.1 0" scale="1.2 1.2 1.2">
+                    
+                    <!-- Cuerpo principal del gato con mejor geometría -->
+                    <a-sphere position="0 0.3 0" 
+                             radius="0.18" 
+                             color="#ff6b6b" 
+                             metalness="0.1"
+                             roughness="0.4"
+                             shader="standard">
+                        
+                        <a-animation 
+                            attribute="rotation" 
+                            to="0 360 0" 
+                            repeat="indefinite" 
+                            dur="10000" 
+                            easing="linear">
+                        </a-animation>
+                        
+                        <!-- Cara del gato mejorada -->
+                        <a-plane position="0 0.05 0.16" 
+                                 width="0.22" 
+                                 height="0.18" 
+                                 color="#ffffff" 
+                                 opacity="0.98"
+                                 shader="flat">
+                            
+                            <!-- Ojos más expresivos -->
+                            <a-circle position="-0.04 0.03 0.01" 
+                                      radius="0.022" 
+                                      color="#4ecdc4"
+                                      shader="flat">
+                                <a-animation 
+                                    attribute="scale" 
+                                    to="1.1 1.1 1.1" 
+                                    direction="alternate" 
+                                    dur="3000" 
+                                    repeat="indefinite">
+                                </a-animation>
+                                <a-circle position="0 0 0.001" 
+                                          radius="0.009" 
+                                          color="#000000">
+                                </a-circle>
+                            </a-circle>
+                            <a-circle position="0.04 0.03 0.01" 
+                                      radius="0.022" 
+                                      color="#4ecdc4"
+                                      shader="flat">
+                                <a-animation 
+                                    attribute="scale" 
+                                    to="1.1 1.1 1.1" 
+                                    direction="alternate" 
+                                    dur="3000" 
+                                    repeat="indefinite">
+                                </a-animation>
+                                <a-circle position="0 0 0.001" 
+                                          radius="0.009" 
+                                          color="#000000">
+                                </a-circle>
+                            </a-circle>
+                            
+                            <!-- Nariz triangular -->
+                            <a-triangle position="0 -0.01 0.01"
+                                       color="#ff69b4"
+                                       scale="0.03 0.02 1">
+                            </a-triangle>
+                            
+                            <!-- Boca sonriente más definida -->
+                            <a-curve position="0 -0.04 0.01"
+                                    color="#333333"
+                                    geometry="primitive: plane; width: 0.06; height: 0.002;">
+                            </a-curve>
+                            
+                            <!-- Bigotes más largos -->
+                            <a-plane position="-0.09 -0.02 0.01" 
+                                     width="0.05" 
+                                     height="0.001" 
+                                     color="#333333"
+                                     rotation="0 0 -5">
+                            </a-plane>
+                            <a-plane position="0.09 -0.02 0.01" 
+                                     width="0.05" 
+                                     height="0.001" 
+                                     color="#333333"
+                                     rotation="0 0 5">
+                            </a-plane>
+                            
+                            <!-- Bigotes adicionales -->
+                            <a-plane position="-0.08 -0.01 0.01" 
+                                     width="0.04" 
+                                     height="0.001" 
+                                     color="#333333"
+                                     rotation="0 0 5">
+                            </a-plane>
+                            <a-plane position="0.08 -0.01 0.01" 
+                                     width="0.04" 
+                                     height="0.001" 
+                                     color="#333333"
+                                     rotation="0 0 -5">
+                            </a-plane>
+                        </a-plane>
+                    </a-sphere>
+
+                    <!-- Orejas de gato con animación -->
+                    <a-cone position="-0.11 0.42 0" 
+                           radius-bottom="0.045" 
+                           radius-top="0.008"
+                           height="0.14" 
+                           color="#ff6b6b"
+                           rotation="0 0 -15"
+                           shader="standard">
+                        <a-animation 
+                            attribute="rotation" 
+                            to="0 0 -25" 
+                            direction="alternate" 
+                            dur="4000" 
+                            repeat="indefinite">
+                        </a-animation>
+                        <a-cone position="0 -0.02 0" 
+                               radius-bottom="0.025" 
+                               radius-top="0.004"
+                               height="0.09" 
+                               color="#ffb3ba">
+                        </a-cone>
+                    </a-cone>
+                    <a-cone position="0.11 0.42 0" 
+                           radius-bottom="0.045" 
+                           radius-top="0.008"
+                           height="0.14" 
+                           color="#ff6b6b"
+                           rotation="0 0 15"
+                           shader="standard">
+                        <a-animation 
+                            attribute="rotation" 
+                            to="0 0 25" 
+                            direction="alternate" 
+                            dur="4000" 
+                            repeat="indefinite">
+                        </a-animation>
+                        <a-cone position="0 -0.02 0" 
+                               radius-bottom="0.025" 
+                               radius-top="0.004"
+                               height="0.09" 
+                               color="#ffb3ba">
+                        </a-cone>
+                    </a-cone>
+
+                    <!-- Cola que se mueve naturalmente -->
+                    <a-cylinder position="0.14 0.12 -0.14" 
+                               radius="0.018" 
+                               height="0.28" 
+                               color="#ff6b6b"
+                               rotation="35 0 15"
+                               shader="standard">
+                        <a-animation 
+                            attribute="rotation" 
+                            to="35 0 -15" 
+                            direction="alternate" 
+                            dur="2500" 
+                            repeat="indefinite"
+                            easing="easeInOutSine">
+                        </a-animation>
+                        
+                        <!-- Punta de la cola -->
+                        <a-sphere position="0 0.15 0" 
+                                  radius="0.025" 
+                                  color="#ffb3ba">
+                        </a-sphere>
+                    </a-cylinder>
+
+                    <!-- Patas con mejor proporción -->
+                    <a-cylinder position="-0.07 0.08 0.07" 
+                               radius="0.022" 
+                               height="0.1" 
+                               color="#ff6b6b"
+                               shader="standard">
+                        <a-sphere position="0 -0.07 0" 
+                                  radius="0.03" 
+                                  color="#ffb3ba">
+                        </a-sphere>
+                    </a-cylinder>
+                    <a-cylinder position="0.07 0.08 0.07" 
+                               radius="0.022" 
+                               height="0.1" 
+                               color="#ff6b6b"
+                               shader="standard">
+                        <a-sphere position="0 -0.07 0" 
+                                  radius="0.03" 
+                                  color="#ffb3ba">
+                        </a-sphere>
+                    </a-cylinder>
+                    <a-cylinder position="-0.07 0.08 -0.07" 
+                               radius="0.022" 
+                               height="0.1" 
+                               color="#ff6b6b"
+                               shader="standard">
+                        <a-sphere position="0 -0.07 0" 
+                                  radius="0.03" 
+                                  color="#ffb3ba">
+                        </a-sphere>
+                    </a-cylinder>
+                    <a-cylinder position="0.07 0.08 -0.07" 
+                               radius="0.022" 
+                               height="0.1" 
+                               color="#ff6b6b"
+                               shader="standard">
+                        <a-sphere position="0 -0.07 0" 
+                                  radius="0.03" 
+                                  color="#ffb3ba">
+                        </a-sphere>
+                    </a-cylinder>
+
+                    <!-- Collar con cascabel mejorado -->
+                    <a-torus position="0 0.22 0" 
+                            radius="0.11" 
+                            radius-tubular="0.008" 
+                            color="#4ecdc4"
+                            shader="standard"
+                            metalness="0.3">
+                        <a-sphere position="0 -0.12 0.08" 
+                                  radius="0.018" 
+                                  color="#ffd93d"
+                                  shader="standard"
+                                  metalness="0.8">
+                            <a-animation 
+                                attribute="rotation" 
+                                to="360 360 0" 
+                                dur="800" 
+                                repeat="indefinite">
+                            </a-animation>
+                        </a-sphere>
+                    </a-torus>
+
+                    <!-- Animación de flotación principal -->
+                    <a-animation 
+                        attribute="position" 
+                        to="0 0.15 0" 
+                        direction="alternate" 
+                        dur="3500" 
+                        repeat="indefinite"
+                        easing="easeInOutSine">
+                    </a-animation>
+                </a-entity>
+
+                <!-- Efectos de partículas mejorados -->
+                <a-entity id="particles">
+                    <a-sphere position="0.6 1.0 0.2" 
+                              radius="0.015" 
+                              color="#ffff00"
+                              opacity="0.8">
+                        <a-animation 
+                            attribute="position" 
+                            to="-0.6 1.8 -0.2" 
+                            dur="4000" 
+                            repeat="indefinite" 
+                            easing="linear">
+                        </a-animation>
+                        <a-animation 
+                            attribute="scale" 
+                            to="0.5 0.5 0.5" 
+                            dur="4000" 
+                            repeat="indefinite">
+                        </a-animation>
+                    </a-sphere>
+                    <a-sphere position="-0.7 1.3 -0.15" 
+                              radius="0.012" 
+                              color="#00ff88"
+                              opacity="0.7">
+                        <a-animation 
+                            attribute="position" 
+                            to="0.7 0.4 0.4" 
+                            dur="3500" 
+                            repeat="indefinite" 
+                            easing="linear">
+                        </a-animation>
+                    </a-sphere>
+                    <a-sphere position="0.4 0.8 -0.3" 
+                              radius="0.01" 
+                              color="#ff88ff"
+                              opacity="0.6">
+                        <a-animation 
+                            attribute="position" 
+                            to="-0.4 1.6 0.3" 
+                            dur="3000" 
+                            repeat="indefinite" 
+                            easing="linear">
+                        </a-animation>
+                    </a-sphere>
+                </a-entity>
+
+                <!-- Suelo mejorado -->
+                <a-plane position="0 -0.1 0" 
+                         rotation="-90 0 0" 
+                         width="1.8" 
+                         height="1.8" 
+                         color="#cccccc" 
+                         opacity="0.15"
+                         shader="flat">
+                </a-plane>
+
+                <!-- Sistema de iluminación optimizado -->
+                <a-light type="ambient" color="#ffffff" intensity="0.4"></a-light>
+                <a-light type="directional" position="2 4 2" color="#ffffff" intensity="0.6"></a-light>
+                <a-light type="point" position="0 2 1" color="#ff6b6b" intensity="0.3"></a-light>
+            </a-marker>
+
+            <a-entity camera look-controls-enabled="false" wasd-controls-enabled="false"></a-entity>
+        </a-scene>
+    </div>
+
+    <!-- ====== QUIZ OVERLAY ====== -->
+    <div class="quiz-overlay" id="quizOverlay">
+        <div class="quiz-counter" id="quizCounter">Pregunta 1/4</div>
+        <div class="quiz-question" id="quizQuestion">¿Cuánto es 15 + 28?</div>
+        <div class="quiz-score" id="quizScore">Puntos: 0/4</div>
+        
+        <div class="answer-buttons" id="answerButtons">
+            <button class="answer-btn" onclick="selectAnswer(0)">43</button>
+            <button class="answer-btn" onclick="selectAnswer(1)">41</button>
+            <button class="answer-btn" onclick="selectAnswer(2)">45</button>
+            <button class="answer-btn" onclick="selectAnswer(3)">47</button>
+        </div>
+        
+        <div class="robot-message" id="robotMessage">¡Hola! Soy tu mascota matemática mejorada. ¡Resolvamos problemas juntos!</div>
+    </div>
+
+    <!-- ====== CONTROLES AR ====== -->
+    <div class="ar-controls" id="arControls">
+        <div class="ar-status" id="arStatus">
+            🔍 Busca el marcador para activar la mascota
+        </div>
+        <button class="close-ar-btn" onclick="closeAR()">
+            ❌ Cerrar AR
+        </button>
+    </div>
+
+    <script>
+        // ====== REGISTRO DE COMPONENTE PERSONALIZADO PARA MARCADOR ======
+        AFRAME.registerComponent('markerhandler', {
+            init: function () {
+                const marker = this.el;
+                
+                marker.addEventListener('markerFound', function () {
+                    console.log('🎯 Marcador encontrado con componente personalizado');
+                    updateDebugInfo('markerStatus', '✅ Detectado');
+                    onMarkerFound();
+                });
+
+                marker.addEventListener('markerLost', function () {
+                    console.log('📴 Marcador perdido con componente personalizado');
+                    updateDebugInfo('markerStatus', '❌ Perdido');
+                    onMarkerLost();
+                });
+            }
+        });
+
+        // ====== SISTEMA DE SONIDOS MEJORADO ======
+        const sounds = {
+            activate: function() {
+                try {
+                    const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                    const oscillator = audioContext.createOscillator();
+                    const gainNode = audioContext.createGain();
+                    
+                    oscillator.connect(gainNode);
+                    gainNode.connect(audioContext.destination);
+                    
+                    oscillator.frequency.setValueAtTime(220, audioContext.currentTime);
+                    oscillator.frequency.exponentialRampToValueAtTime(440, audioContext.currentTime + 0.3);
+                    oscillator.frequency.exponentialRampToValueAtTime(330, audioContext.currentTime + 0.6);
+                    
+                    gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.8);
+                    
+                    oscillator.start(audioContext.currentTime);
+                    oscillator.stop(audioContext.currentTime + 0.8);
+                } catch (e) {
+                    console.log('🔇 Audio activate no disponible:', e.message);
+                }
+            },
+            
+            correct: function() {
+                try {
+                    const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                    const oscillator = audioContext.createOscillator();
+                    const gainNode = audioContext.createGain();
+                    
+                    oscillator.connect(gainNode);
+                    gainNode.connect(audioContext.destination);
+                    
+                    oscillator.frequency.setValueAtTime(523, audioContext.currentTime);
+                    oscillator.frequency.setValueAtTime(659, audioContext.currentTime + 0.1);
+                    oscillator.frequency.setValueAtTime(784, audioContext.currentTime + 0.2);
+                    
+                    gainNode.gain.setValueAtTime(0.2, audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.4);
+                    
+                    oscillator.start(audioContext.currentTime);
+                    oscillator.stop(audioContext.currentTime + 0.4);
+                } catch (e) {
+                    console.log('🔇 Audio correct no disponible:', e.message);
+                }
+            },
+            
+            incorrect: function() {
+                try {
+                    const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                    const oscillator = audioContext.createOscillator();
+                    const gainNode = audioContext.createGain();
+                    
+                    oscillator.connect(gainNode);
+                    gainNode.connect(audioContext.destination);
+                    
+                    oscillator.frequency.setValueAtTime(200, audioContext.currentTime);
+                    oscillator.frequency.setValueAtTime(150, audioContext.currentTime + 0.15);
+                    oscillator.frequency.setValueAtTime(100, audioContext.currentTime + 0.3);
+                    
+                    gainNode.gain.setValueAtTime(0.2, audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+                    
+                    oscillator.start(audioContext.currentTime);
+                    oscillator.stop(audioContext.currentTime + 0.5);
+                } catch (e) {
+                    console.log('🔇 Audio incorrect no disponible:', e.message);
+                }
+            },
+            
+            complete: function() {
+                try {
+                    const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                    const notes = [523, 659, 784, 1047, 784, 659, 523];
+                    const duration = 0.15;
+                    
+                    notes.forEach((freq, index) => {
+                        const oscillator = audioContext.createOscillator();
+                        const gainNode = audioContext.createGain();
+                        
+                        oscillator.connect(gainNode);
+                        gainNode.connect(audioContext.destination);
+                        
+                        oscillator.frequency.setValueAtTime(freq, audioContext.currentTime);
+                        gainNode.gain.setValueAtTime(0.15, audioContext.currentTime);
+                        gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + duration);
+                        
+                        oscillator.start(audioContext.currentTime + (index * duration));
+                        oscillator.stop(audioContext.currentTime + (index * duration) + duration);
+                    });
+                } catch (e) {
+                    console.log('🔇 Audio complete no disponible:', e.message);
+                }
+            }
+        };
+
+        function playSound(type) {
+            try {
+                if (sounds[type]) {
+                    sounds[type]();
+                }
+            } catch (error) {
+                console.log('🔇 Audio no disponible:', error.message);
+            }
+        }
+
+        // ====== VARIABLES GLOBALES ======
+        let currentQuestion = 0;
+        let score = 0;
+        let quizActive = false;
+        let markerVisible = false;
+        let selectedAnswer = false;
+        let arInitialized = false;
+        let debugMode = false;
+
+        // ====== FUNCIONES DE DEBUG ======
+        function updateDebugInfo(element, value) {
+            const debugElement = document.getElementById(element);
+            if (debugElement) {
+                debugElement.textContent = value;
+            }
+        }
+
+        function toggleDebugMode() {
+            debugMode = !debugMode;
+            const debugInfo = document.getElementById('debugInfo');
+            debugInfo.style.display = debugMode ? 'block' : 'none';
+            console.log(`🐛 Modo debug: ${debugMode ? 'activado' : 'desactivado'}`);
+        }
+
+        // ====== PREGUNTAS DEL CUESTIONARIO ======
+        const mathQuestions = [
+            {
+                question: "¿Cuánto es 15 + 28?",
+                answers: ["43", "41", "45", "47"],
+                correct: 0,
+                explanation: "15 + 28 = 43"
+            },
+            {
+                question: "¿Cuál es 7 × 8?",
+                answers: ["56", "54", "58", "64"],
+                correct: 0,
+                explanation: "7 × 8 = 56"
+            },
+            {
+                question: "¿Cuánto es 144 ÷ 12?",
+                answers: ["12", "11", "13", "14"],
+                correct: 0,
+                explanation: "144 ÷ 12 = 12"
+            },
+            {
+                question: "Si tienes 3 cajas con 9 pelotas cada una, ¿cuántas pelotas hay en total?",
+                answers: ["27", "24", "30", "21"],
+                correct: 0,
+                explanation: "3 × 9 = 27 pelotas"
+            }
+        ];
+
+        // ====== FUNCIÓN PARA DESCARGAR MARCADOR MEJORADO ======
+        function downloadMarker() {
+            console.log('🎯 Descargando marcador Hiro optimizado...');
+            
+            // Crear canvas para generar marcador de alta calidad
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = 512;
+            canvas.height = 512;
+            
+            // Fondo blanco
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, 512, 512);
+            
+            // Marco negro
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(51, 51, 410, 410);
+            
+            // Elementos del patrón Hiro
+            ctx.fillStyle = '#FFFFFF';
+            
+            // Rectángulo superior izquierdo
+            ctx.fillRect(90, 90, 200, 80);
+            
+            // Rectángulo inferior derecho
+            ctx.fillRect(332, 332, 80, 80);
+            
+            // Centro
+            ctx.fillRect(230, 230, 52, 52);
+            
+            // Convertir a blob y descargar
+            canvas.toBlob(function(blob) {
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = 'hiro-marker-mascota-hd.png';
+                link.target = '_blank';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(url);
+                
+                setTimeout(() => {
+                    alert('✅ ¡Marcador HD descargado!\n\n📋 Instrucciones importantes:\n\n🖨️ IMPRESIÓN:\n• Imprímelo en papel blanco grueso\n• Tamaño mínimo: 10x10 cm (recomendado: 12x12 cm)\n• Asegúrate de que el negro se imprima completamente\n• NO redimensiones la imagen\n\n🎯 PARA MEJOR DETECCIÓN:\n• Usa buena iluminación uniforme\n• Mantén el marcador completamente plano\n• Coloca el teléfono a 20-40 cm de distancia\n• Mueve lentamente hasta que aparezca la mascota\n\n¡Listo para usar con la mascota mejorada!');
+                }, 800);
+            }, 'image/png', 1.0);
+        }
+
+        // ====== VERIFICAR Y SOLICITAR PERMISOS MEJORADO ======
+        async function checkCameraPermissions() {
+            try {
+                if ('permissions' in navigator) {
+                    const result = await navigator.permissions.query({ name: 'camera' });
+                    console.log(`🔍 Estado de permisos de cámara: ${result.state}`);
+                    updateDebugInfo('cameraStatus', result.state === 'granted' ? '✅' : '❓');
+                    return result.state;
+                }
+                return 'unknown';
+            } catch (error) {
+                console.log('ℹ️ API de permisos no disponible:', error.message);
+                return 'unknown';
+            }
+        }
+
+        // ====== FUNCIÓN DE PRUEBA DE PERMISOS MEJORADA ======
+        async function testCameraAccess() {
+            const testButton = document.querySelector('.help-button');
+            const originalText = testButton.innerHTML;
+            
+            try {
+                testButton.innerHTML = '🔍 Probando cámara...';
+                testButton.disabled = true;
+                updateDebugInfo('cameraStatus', '🔍');
+                
+                const stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { 
+                        facingMode: { ideal: 'environment' },
+                        width: { ideal: 1280, min: 640 },
+                        height: { ideal: 720, min: 480 }
+                    } 
+                });
+                
+                testButton.innerHTML = '✅ Cámara funcionando perfectamente';
+                testButton.style.background = 'rgba(76, 175, 80, 0.3)';
+                testButton.style.borderColor = 'rgba(76, 175, 80, 0.5)';
+                updateDebugInfo('cameraStatus', '✅');
+                document.getElementById('statusText').textContent = 'Preparando entorno AR mejorado...';
+
+                // Cambiar a vista AR
+                document.getElementById('mainContainer').style.display = 'none';
+                document.getElementById('arView').style.display = 'block';
+                document.getElementById('arControls').style.display = 'flex';
+                
+                // Detener el stream de prueba
+                stream.getTracks().forEach(track => track.stop());
+                
+                document.getElementById('statusText').textContent = 'Inicializando mascota AR...';
+                updateDebugInfo('arjsStatus', '⚡');
+                
+                // Inicializar AR después de un delay para asegurar que todo esté listo
+                setTimeout(() => {
+                    document.getElementById('loadingOverlay').style.display = 'none';
+                    initializeMascotAR();
+                }, 3000);
+
+            } catch (error) {
+                console.error('❌ Error al iniciar AR:', error);
+                document.getElementById('loadingOverlay').style.display = 'none';
+                updateDebugInfo('cameraStatus', '❌');
+                updateDebugInfo('arjsStatus', '❌');
+                
+                let errorMsg = '';
+                let showGuide = false;
+                
+                if (error.message === 'CAMERA_NOT_SUPPORTED') {
+                    errorMsg = '🚫 NAVEGADOR NO COMPATIBLE\n\nTu navegador no soporta acceso a cámara para AR.\n\n✅ Navegadores compatibles:\n• Chrome 67+ (Android/PC)\n• Safari 11+ (iOS/Mac)\n• Edge 79+ (Windows)\n• Firefox 68+ (Android/PC)\n\n📱 Recomendación:\nUsa Chrome actualizado en dispositivo móvil para la mejor experiencia AR.';
+                } else if (error.message === 'WEBGL_NOT_SUPPORTED') {
+                    errorMsg = '🎮 WEBGL NO COMPATIBLE\n\nTu dispositivo no soporta WebGL, necesario para AR.\n\n💡 Soluciones:\n• Actualiza tu navegador a la última versión\n• Habilita WebGL en configuración del navegador\n• Prueba con un dispositivo más moderno\n• Verifica que no estés en modo de bajo consumo';
+                } else if (error.name === 'NotAllowedError' || error.message === 'PERMISSION_DENIED_BEFORE') {
+                    errorMsg = '🚫 ACCESO A CÁMARA DENEGADO\n\nLa Mascota AR necesita acceso a tu cámara para funcionar.\n\n🔧 Esto es necesario para:\n• Detectar el marcador Hiro\n• Mostrar la mascota en realidad aumentada\n• Crear la experiencia interactiva\n\n';
+                    showGuide = true;
+                } else if (error.name === 'NotFoundError') {
+                    errorMsg = '📷 NO SE ENCONTRÓ CÁMARA\n\n🔍 Verificaciones:\n• ¿Tu dispositivo tiene cámara trasera?\n• ¿Hay otras apps usando la cámara?\n• ¿Los drivers están actualizados? (PC)\n• ¿La cámara está habilitada en configuración?\n\n💡 Intenta:\n• Cerrar otras aplicaciones de cámara\n• Reiniciar el navegador\n• Conectar una webcam (PC)';
+                } else if (error.name === 'NotReadableError') {
+                    errorMsg = '🔒 CÁMARA OCUPADA\n\nOtra aplicación está usando tu cámara.\n\n🔧 Cierra estas aplicaciones si están abiertas:\n• WhatsApp Web, Telegram Web\n• Zoom, Google Meet, Teams\n• TikTok, Instagram, Snapchat\n• Otras pestañas con video llamadas\n• Aplicaciones de cámara del sistema\n\nDespués reinicia el navegador e intenta de nuevo.';
+                } else if (error.name === 'OverconstrainedError') {
+                    errorMsg = '⚙️ CONFIGURACIÓN NO COMPATIBLE\n\nTu cámara no soporta la configuración AR solicitada.\n\n💡 Soluciones:\n• Tu dispositivo puede ser demasiado antiguo\n• Usa un navegador más reciente\n• Prueba con Chrome o Safari\n• Verifica que tengas una cámara de al menos 480p';
+                } else if (error.name === 'SecurityError' || (!window.isSecureContext && location.protocol !== 'file:')) {
+                    errorMsg = '🔒 ERROR DE SEGURIDAD\n\nAcceso bloqueado por políticas de seguridad.\n\n🔧 Posibles causas:\n• El sitio necesita HTTPS para acceder a la cámara\n• Configuración de privacidad muy restrictiva\n• Extensiones bloqueando el acceso\n\n💡 Soluciones:\n• Contacta al administrador del sitio\n• Desactiva extensiones de privacidad temporalmente\n• En desarrollo local: usa localhost o 127.0.0.1';
+                } else {
+                    errorMsg = `❓ ERROR TÉCNICO\n\nDetalles: ${error.name || 'Unknown'}\nMensaje: ${error.message || 'Sin detalles'}\n\n💡 Soluciones generales:\n• Usa Chrome o Safari en dispositivo móvil\n• Verifica conexión estable a internet\n• Recarga completamente (Ctrl+F5 o Cmd+R)\n• Prueba en modo incógnito/privado\n• Actualiza el navegador\n• Reinicia el dispositivo si persiste`;
+                }
+                
+                alert(errorMsg);
+                
+                if (showGuide) {
+                    setTimeout(() => {
+                        showPermissionGuide();
+                    }, 1500);
+                }
+            }
+        }
+
+        // ====== INICIALIZAR MASCOTA AR MEJORADA ======
+        function initializeMascotAR() {
+            console.log('🔧 Inicializando Mascota AR Mejorada...');
+            arInitialized = true;
+            updateDebugInfo('arjsStatus', '✅');
+            
+            const scene = document.querySelector('a-scene');
+            const marker = document.getElementById('robotMarker');
+            
+            // Configurar eventos de la escena
+            if (scene) {
+                scene.addEventListener('loaded', function() {
+                    console.log('✅ Escena AR cargada correctamente');
+                    
+                    // Optimizaciones adicionales después de cargar
+                    setTimeout(() => {
+                        optimizeARPerformance();
+                    }, 1000);
+                });
+
+                scene.addEventListener('arjs-video-loaded', function() {
+                    console.log('📹 Video AR cargado y funcionando');
+                });
+
+                scene.addEventListener('enter-vr', function() {
+                    console.log('🥽 Modo VR activado');
+                });
+
+                scene.addEventListener('exit-vr', function() {
+                    console.log('🥽 Modo VR desactivado');
+                });
+            }
+
+            // Configurar eventos del marcador
+            if (marker) {
+                // Los eventos ya están manejados por el componente personalizado
+                console.log('🎯 Marcador configurado con componente personalizado');
+            }
+
+            // Activar modo debug con toque prolongado
+            let touchTimer;
+            document.addEventListener('touchstart', function(e) {
+                if (arInitialized && e.touches.length === 1) {
+                    touchTimer = setTimeout(() => {
+                        toggleDebugMode();
+                    }, 3000);
+                }
+            });
+
+            document.addEventListener('touchend', function() {
+                if (touchTimer) {
+                    clearTimeout(touchTimer);
+                }
+            });
+
+            document.addEventListener('touchmove', function() {
+                if (touchTimer) {
+                    clearTimeout(touchTimer);
+                }
+            });
+            
+            console.log('✅ Mascota AR inicializada correctamente');
+        }
+
+        // ====== OPTIMIZAR RENDIMIENTO AR ======
+        function optimizeARPerformance() {
+            console.log('⚡ Optimizando rendimiento AR...');
+            
+            const scene = document.querySelector('a-scene');
+            if (scene) {
+                // Ajustar configuraciones de rendimiento
+                const arSystem = scene.systems.arjs;
+                if (arSystem) {
+                    // Optimizaciones específicas de AR.js
+                    arSystem.data.maxDetectionRate = 60;
+                    arSystem.data.canvasWidth = Math.min(window.innerWidth, 640);
+                    arSystem.data.canvasHeight = Math.min(window.innerHeight, 480);
+                    console.log('📱 Configuración AR optimizada para el dispositivo');
+                }
+            }
+
+            // Optimizar animaciones según el dispositivo
+            const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+            if (isMobile) {
+                // Reducir complejidad de animaciones en móviles
+                const animations = document.querySelectorAll('a-animation');
+                animations.forEach(anim => {
+                    const currentDur = parseInt(anim.getAttribute('dur') || '1000');
+                    if (currentDur < 2000) {
+                        anim.setAttribute('dur', Math.max(currentDur * 1.2, 1500));
+                    }
+                });
+                console.log('📱 Animaciones optimizadas para móvil');
+            }
+        }
+
+        // ====== EVENTOS DE MARCADOR ======
+        function onMarkerFound() {
+            console.log('🎯 ¡Marcador detectado! Mascota activándose...');
+            markerVisible = true;
+            
+            // Sonido de activación
+            playSound('activate');
+            
+            // Actualizar mascota para mostrar que está activa
+            const robotBody = document.querySelector('#robotEntity a-sphere');
+            if (robotBody) {
+                robotBody.setAttribute('color', '#4caf50');
+                // Animación de activación
+                robotBody.setAttribute('animation__activation', 
+                    'property: scale; to: 1.3 1.3 1.3; dur: 800; dir: alternate; loop: 2; easing: easeOutBounce;');
+                
+                setTimeout(() => {
+                    robotBody.setAttribute('color', '#ff6b6b');
+                    robotBody.removeAttribute('animation__activation');
+                }, 2000);
+            }
+            
+            if (quizActive) {
+                document.getElementById('arStatus').textContent = '🐱 ¡Mascota reactivada! Continuando quiz...';
+                document.getElementById('quizOverlay').style.display = 'block';
+                document.getElementById('robotMessage').textContent = '😊 ¡Perfecto! ¡Me encontraste! ¡Sigamos con las matemáticas!';
+            } else {
+                document.getElementById('arStatus').textContent = '🐱 ¡Mascota activada! Preparando cuestionario...';
+                setTimeout(() => {
+                    startARQuiz();
+                }, 2500);
+            }
+        }
+
+        function onMarkerLost() {
+            console.log('📴 Marcador perdido - Pausando mascota...');
+            markerVisible = false;
+            document.getElementById('arStatus').textContent = '🔍 Mantén el marcador visible para continuar';
+            
+            if (quizActive) {
+                document.getElementById('robotMessage').textContent = '😔 ¡Perdí el marcador! Búscame para continuar el quiz...';
+                document.getElementById('arStatus').textContent = '⏸️ Quiz pausado - Busca el marcador';
+                
+                // Mascota en modo espera
+                const robotBody = document.querySelector('#robotEntity a-sphere');
+                if (robotBody) {
+                    robotBody.setAttribute('color', '#ffa726');
+                    robotBody.setAttribute('animation__waiting', 
+                        'property: position; to: 0 0.05 0; dur: 1500; dir: alternate; loop: true;');
+                }
+            } else {
+                document.getElementById('quizOverlay').style.display = 'none';
+                
+                const robotBody = document.querySelector('#robotEntity a-sphere');
+                if (robotBody) {
+                    robotBody.setAttribute('color', '#ff6b6b');
+                    robotBody.removeAttribute('animation__waiting');
+                }
+            }
+        }
+
+        // ====== INICIAR CUESTIONARIO AR MEJORADO ======
+        function startARQuiz() {
+            console.log('🎮 Iniciando cuestionario AR mejorado...');
+            quizActive = true;
+            currentQuestion = 0;
+            score = 0;
+            selectedAnswer = false;
+            
+            document.getElementById('quizOverlay').style.display = 'block';
+            loadQuestion();
+            
+            updateRobotMessage("¡Excelente! Soy tu mascota matemática mejorada. ¡Vamos a resolver estos problemas juntos! ¡Toca las respuestas!");
+            document.getElementById('arStatus').textContent = '🎯 Responde las preguntas de tu mascota';
+            
+            // Mascota emocionada
+            const robotBody = document.querySelector('#robotEntity a-sphere');
+            if (robotBody) {
+                robotBody.setAttribute('color', '#4caf50');
+                robotBody.setAttribute('animation__excited', 
+                    'property: rotation; to: 0 720 0; dur: 2000; loop: 1; easing: easeOutBack;');
+                
+                setTimeout(() => {
+                    robotBody.setAttribute('color', '#ff6b6b');
+                    robotBody.removeAttribute('animation__excited');
+                }, 2500);
+            }
+        }
+
+        // ====== CARGAR PREGUNTA MEJORADA ======
+        function loadQuestion() {
+            if (currentQuestion >= mathQuestions.length) {
+                showFinalResults();
+                return;
+            }
+
+            const question = mathQuestions[currentQuestion];
+            selectedAnswer = false;
+            
+            document.getElementById('quizCounter').textContent = `Pregunta ${currentQuestion + 1}/${mathQuestions.length}`;
+            document.getElementById('quizQuestion').textContent = question.question;
+            document.getElementById('quizScore').textContent = `Puntos: ${score}/${mathQuestions.length}`;
+            
+            const buttons = document.querySelectorAll('.answer-btn');
+            question.answers.forEach((answer, index) => {
+                if (buttons[index]) {
+                    buttons[index].textContent = answer;
+                    buttons[index].className = 'answer-btn';
+                    buttons[index].disabled = false;
+                }
+            });
+
+            console.log(`📝 Pregunta ${currentQuestion + 1} cargada: ${question.question}`);
+        }
+
+        // ====== SELECCIONAR RESPUESTA MEJORADA ======
+        function selectAnswer(answerIndex) {
+            if (!quizActive || !markerVisible || selectedAnswer) {
+                if (!markerVisible) {
+                    alert('🔍 ¡Busca el marcador para que tu mascota pueda verte responder!');
+                }
+                return;
+            }
+            
+            selectedAnswer = true;
+            const question = mathQuestions[currentQuestion];
+            const isCorrect = answerIndex === question.correct;
+            const buttons = document.querySelectorAll('.answer-btn');
+            
+            buttons.forEach(btn => btn.disabled = true);
+            
+            if (isCorrect) {
+                score++;
+                buttons[answerIndex].classList.add('correct');
+                playSound('correct');
+                
+                // Mascota muy feliz
+                const robotBody = document.querySelector('#robotEntity a-sphere');
+                if (robotBody) {
+                    robotBody.setAttribute('color', '#4caf50');
+                    robotBody.setAttribute('animation__celebrate', 
+                        'property: position; to: 0 0.4 0; dur: 500; dir: alternate; loop: 3; easing: easeOutBounce;');
+                }
+                
+                // Efectos de partículas de celebración
+                const particles = document.querySelector('#particles');
+                if (particles) {
+                    particles.setAttribute('visible', 'true');
+                }
+                
+                updateRobotMessage(`¡Fantástico! 🎉 ${question.explanation}. ¡Eres muy inteligente! ¡Continuemos!`);
+                
+            } else {
+                buttons[answerIndex].classList.add('incorrect');
+                buttons[question.correct].classList.add('correct');
+                playSound('incorrect');
+                
+                // Mascota comprensiva
+                const robotBody = document.querySelector('#robotEntity a-sphere');
+                if (robotBody) {
+                    robotBody.setAttribute('color', '#ff9800');
+                    robotBody.setAttribute('animation__think', 
+                        'property: rotation; to: -10 0 10; dur: 300; dir: alternate; loop: 3;');
+                }
+                
+                updateRobotMessage(`¡Buen intento! 🤔 La respuesta correcta es ${question.answers[question.correct]}. ${question.explanation}. ¡Sigamos practicando!`);
+            }
+            
+            setTimeout(() => {
+                currentQuestion++;
+                
+                // Restaurar mascota
+                const robotBody = document.querySelector('#robotEntity a-sphere');
+                if (robotBody) {
+                    robotBody.setAttribute('color', '#ff6b6b');
+                    robotBody.removeAttribute('animation__celebrate');
+                    robotBody.removeAttribute('animation__think');
+                }
+                
+                loadQuestion();
+            }, 3500);
+        }
+
+        // ====== ACTUALIZAR MENSAJE DE LA MASCOTA ======
+        function updateRobotMessage(message) {
+            const messageElement = document.getElementById('robotMessage');
+            if (messageElement) {
+                messageElement.textContent = message;
+            }
+        }
+
+        // ====== MOSTRAR RESULTADOS FINALES MEJORADOS ======
+        function showFinalResults() {
+            quizActive = false;
+            const percentage = (score / mathQuestions.length) * 100;
+            let message, robotColor, celebration, mascotAnimation;
+            
+            if (percentage >= 75) {
+                message = `🏆 ¡INCREÍBLE! ${score}/${mathQuestions.length} correctas (${percentage}%)`;
+                celebration = "¡Eres un genio matemático! 🌟 Tu mascota está súper orgullosa de ti. ¡Has demostrado ser increíble con los números!";
+                robotColor = '#ffd700';
+                mascotAnimation = 'property: scale; to: 1.5 1.5 1.5; dur: 600; dir: alternate; loop: 8; easing: easeInOutBounce;';
+                playSound('complete');
+                
+            } else if (percentage >= 50) {
+                message = `👍 ¡Muy bien! ${score}/${mathQuestions.length} correctas (${percentage}%)`;
+                celebration = "¡Buen trabajo! 💪 Con más práctica serás un experto. Tu mascota cree mucho en ti y sabe que puedes mejorar aún más.";
+                robotColor = '#4caf50';
+                mascotAnimation = 'property: rotation; to: 0 720 0; dur: 1000; dir: alternate; loop: 4;';
+                playSound('correct');
+                
+            } else {
+                message = `💪 ¡Sigue practicando! ${score}/${mathQuestions.length} correctas (${percentage}%)`;
+                celebration = "No te preocupes, las matemáticas requieren práctica. 📚 Tu mascota estará aquí para ayudarte siempre. ¡Cada intento te hace más fuerte!";
+                robotColor = '#2196f3';
+                mascotAnimation = 'property: position; to: 0 0.2 0; dur: 800; dir: alternate; loop: 4; easing: easeInOutSine;';
+                playSound('activate');
+            }
+            
+            // Animar la mascota según el resultado
+            const robotBody = document.querySelector('#robotEntity a-sphere');
+            if (robotBody) {
+                robotBody.setAttribute('color', robotColor);
+                robotBody.setAttribute('animation__final', mascotAnimation);
+            }
+            
+            // Actualizar UI
+            document.getElementById('quizCounter').textContent = '🎉 ¡Quiz Completado!';
+            document.getElementById('quizQuestion').textContent = message;
+            document.getElementById('quizScore').textContent = `Resultado Final: ${score}/${mathQuestions.length} puntos`;
+            updateRobotMessage(celebration);
+            
+            // Botón de reinicio mejorado
+            const answerContainer = document.getElementById('answerButtons');
+            answerContainer.innerHTML = `
+                <button class="answer-btn" onclick="restartQuiz()" style="grid-column: 1 / -1; background: #667eea; color: white; border-color: #667eea; font-size: 1rem; padding: 18px;">
+                    🔄 Intentar de Nuevo
+                </button>
+            `;
+            
+            document.getElementById('arStatus').textContent = '🎉 ¡Quiz completado! Tu mascota te espera para otro desafío';
+            
+            console.log(`🏁 Quiz completado: ${score}/${mathQuestions.length} (${percentage}%)`);
+        }
+
+        // ====== REINICIAR QUIZ MEJORADO ======
+        function restartQuiz() {
+            console.log('🔄 Reiniciando quiz con mascota...');
+            
+            currentQuestion = 0;
+            score = 0;
+            selectedAnswer = false;
+            quizActive = true;
+            
+            // Restablecer UI del quiz
+            const answerContainer = document.getElementById('answerButtons');
+            answerContainer.innerHTML = `
+                <button class="answer-btn" onclick="selectAnswer(0)">43</button>
+                <button class="answer-btn" onclick="selectAnswer(1)">41</button>
+                <button class="answer-btn" onclick="selectAnswer(2)">45</button>
+                <button class="answer-btn" onclick="selectAnswer(3)">47</button>
+            `;
+            
+            // Mascota súper entusiasmada
+            const robotBody = document.querySelector('#robotEntity a-sphere');
+            if (robotBody) {
+                robotBody.setAttribute('color', '#4caf50');
+                robotBody.removeAttribute('animation__final');
+                robotBody.setAttribute('animation__restart', 
+                    'property: rotation; to: 0 1080 0; dur: 3000; loop: 1; easing: easeOutBack;');
+                
+                setTimeout(() => {
+                    robotBody.setAttribute('color', '#ff6b6b');
+                    robotBody.removeAttribute('animation__restart');
+                }, 3500);
+            }
+            
+            updateRobotMessage("¡Genial! 🚀 ¡Vamos a intentarlo de nuevo! Esta vez seguro que lo harás aún mejor. ¡Tu mascota tiene mucha confianza en ti!");
+            document.getElementById('arStatus').textContent = '🎯 Nuevo desafío comenzando - ¡A por todas!';
+            
+            setTimeout(() => {
+                loadQuestion();
+            }, 2000);
+        }
+
+        // ====== CERRAR AR MEJORADO ======
+        function closeAR() {
+            console.log('❌ Cerrando experiencia AR...');
+            
+            // Detener todo
+            arInitialized = false;
+            quizActive = false;
+            markerVisible = false;
+            
+            // Ocultar vistas AR
+            document.getElementById('arView').style.display = 'none';
+            document.getElementById('arControls').style.display = 'none';
+            document.getElementById('quizOverlay').style.display = 'none';
+            document.getElementById('debugInfo').style.display = 'none';
+            
+            // Mostrar pantalla principal
+            document.getElementById('mainContainer').style.display = 'flex';
+            
+            // Limpiar streams de cámara
+            try {
+                const scene = document.querySelector('a-scene');
+                if (scene) {
+                    // Pausar AR.js
+                    const arSystem = scene.systems.arjs;
+                    if (arSystem && arSystem.tick) {
+                        arSystem.pause();
+                    }
+                }
+            } catch (error) {
+                console.log('Error al limpiar AR.js:', error);
+            }
+            
+            // Restablecer variables
+            currentQuestion = 0;
+            score = 0;
+            selectedAnswer = false;
+            debugMode = false;
+            
+            // Mensaje de despedida
+            setTimeout(() => {
+                alert('👋 ¡Gracias por jugar con la Mascota Matemática Mejorada!\n\n🐱 Tu mascota ha disfrutado mucho ayudándote con las matemáticas.\n\n✨ Mejoras en esta versión:\n• Mejor detección del marcador\n• Cámara optimizada para móviles\n• Mascota más expresiva\n• Efectos visuales mejorados\n• Sistema de debug integrado\n\n🚀 ¡Vuelve cuando quieras seguir practicando!');
+            }, 800);
+        }
+
+        // ====== EVENTOS DE CARGA MEJORADOS ======
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('🚀 Mascota Matemática AR Mejorada iniciada');
+            
+            // Verificaciones de compatibilidad mejoradas
+            const userAgent = navigator.userAgent;
+            const isChrome = /Chrome/.test(userAgent);
+            const isSafari = /Safari/.test(userAgent) && !/Chrome/.test(userAgent);
+            const isFirefox = /Firefox/.test(userAgent);
+            const isMobile = /Android|iPhone|iPad|iPod/i.test(userAgent);
+            
+            console.log(`📱 Dispositivo: ${isMobile ? 'Móvil' : 'Escritorio'}`);
+            console.log(`🌐 Navegador: ${isChrome ? 'Chrome' : isSafari ? 'Safari' : isFirefox ? 'Firefox' : 'Otro'}`);
+            
+            if (!navigator.mediaDevices) {
+                console.warn('⚠️ MediaDevices API no disponible');
+                updateDebugInfo('cameraStatus', '❌');
+            }
+            
+            if (!window.WebGLRenderingContext) {
+                console.warn('⚠️ WebGL no disponible');
+                alert('⚠️ ADVERTENCIA DE COMPATIBILIDAD\n\nTu dispositivo puede no ser totalmente compatible con AR.\nWebGL no está disponible o habilitado.\n\n💡 Soluciones:\n• Actualiza tu navegador\n• Habilita WebGL en configuración\n• Prueba con Chrome o Safari\n• Usa un dispositivo más moderno');
+            } else {
+                console.log('✅ WebGL disponible');
+            }
+            
+            // Mostrar información del dispositivo si es útil
+            if (isMobile && !isChrome && !isSafari) {
+                console.warn('⚠️ Navegador móvil no óptimo para AR');
+                setTimeout(() => {
+                    if (confirm('📱 RECOMENDACIÓN DE NAVEGADOR\n\nPara la mejor experiencia AR, recomendamos:\n• Chrome (Android)\n• Safari (iPhone/iPad)\n\nTu navegador actual puede tener limitaciones.\n\n¿Quieres continuar de todos modos?')) {
+                        console.log('👍 Usuario decidió continuar con navegador no óptimo');
+                    }
+                }, 2000);
+            }
+        });
+
+        // ====== MANEJO DE ERRORES GLOBALES MEJORADO ======
+        window.addEventListener('error', function(event) {
+            console.error('❌ Error global detectado:', event.error);
+            
+            if (event.error && event.error.message) {
+                const errorMsg = event.error.message.toLowerCase();
+                
+                if (errorMsg.includes('aframe') || errorMsg.includes('ar')) {
+                    console.error('🔧 Error de AR/A-Frame:', event.error.message);
+                    updateDebugInfo('arjsStatus', '❌');
+                } else if (errorMsg.includes('camera') || errorMsg.includes('video')) {
+                    console.error('📹 Error de cámara:', event.error.message);
+                    updateDebugInfo('cameraStatus', '❌');
+                }
+            }
+        });
+
+        window.addEventListener('unhandledrejection', function(event) {
+            console.error('❌ Promesa rechazada:', event.reason);
+        });
+
+        // ====== PREVENIR ZOOM Y OPTIMIZAR TÁCTIL ======
+        document.addEventListener('touchstart', function(event) {
+            if (event.touches.length > 1) {
+                event.preventDefault();
+            }
+        }, { passive: false });
+
+        let lastTouchEnd = 0;
+        document.addEventListener('touchend', function(event) {
+            const now = Date.now();
+            if (now - lastTouchEnd <= 300) {
+                event.preventDefault();
+            }
+            lastTouchEnd = now;
+        }, false);
+
+        document.addEventListener('gesturestart', function(event) {
+            event.preventDefault();
+        }, false);
+
+        console.log('✅ Sistema de Mascota Matemática AR Mejorada completamente cargado y optimizado');
+    </script>
+</body>
+</html>
+                
+                stream.getTracks().forEach(track => {
+                    console.log(`📹 Cámara detectada: ${track.label}`);
+                    track.stop();
+                });
+                
+                setTimeout(() => {
+                    alert('✅ ¡Excelente!\n\n📹 La cámara está funcionando perfectamente.\n🎯 Configuración optimizada detectada.\n📱 Tu dispositivo es compatible con AR.\n\n🚀 ¡Ahora puedes usar la Mascota AR sin problemas!\n\nToca "INVOCAR MASCOTA AR" para continuar.');
+                }, 800);
+                
+            } catch (error) {
+                testButton.innerHTML = '❌ Error detectado';
+                testButton.style.background = 'rgba(244, 67, 54, 0.3)';
+                testButton.style.borderColor = 'rgba(244, 67, 54, 0.5)';
+                updateDebugInfo('cameraStatus', '❌');
+                
+                console.error('❌ Error en prueba de cámara:', error);
+                
+                let errorDetails = '';
+                if (error.name === 'NotAllowedError') {
+                    errorDetails = '🚫 Permisos de cámara denegados';
+                } else if (error.name === 'NotFoundError') {
+                    errorDetails = '📷 No se encontró cámara';
+                } else if (error.name === 'NotReadableError') {
+                    errorDetails = '🔒 Cámara en uso por otra app';
+                } else {
+                    errorDetails = `❓ ${error.name}: ${error.message}`;
+                }
+                
+                setTimeout(() => {
+                    alert(`🚫 Error de cámara detectado:\n\n${errorDetails}\n\nConsulta la guía de solución de problemas.`);
+                    showPermissionGuide();
+                }, 1000);
+                
+            } finally {
+                setTimeout(() => {
+                    testButton.innerHTML = originalText;
+                    testButton.style.background = 'rgba(255,255,255,0.2)';
+                    testButton.style.borderColor = 'rgba(255,255,255,0.3)';
+                    testButton.disabled = false;
+                }, 4000);
+            }
+        }
+
+        // ====== MOSTRAR OPCIONES DE AYUDA ======
+        function showHelpOptions() {
+            const options = confirm('🤖 ¿Qué necesitas?\n\n✅ Toca "Aceptar" para PROBAR la cámara ahora\n❓ Toca "Cancelar" para ver la GUÍA completa de solución\n\n💡 También puedes mantener presionada la pantalla por 3 segundos durante el AR para activar el modo debug.');
+            
+            if (options) {
+                testCameraAccess();
+            } else {
+                showPermissionGuide();
+            }
+        }
+
+        function showPermissionGuide() {
+            const isChrome = /Chrome/.test(navigator.userAgent);
+            const isSafari = /Safari/.test(navigator.userAgent) && !/Chrome/.test(navigator.userAgent);
+            const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+            const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+            
+            let guide = '🎯 GUÍA COMPLETA DE SOLUCIÓN:\n\n';
+            
+            if (isChrome && isMobile) {
+                guide += '📱 Chrome en Android:\n';
+                guide += '1. Busca el ícono 🎥 en la barra de direcciones\n';
+                guide += '2. Toca "Permitir" cuando aparezca la solicitud\n';
+                guide += '3. Si ya bloqueaste: Menú (⋮) → Configuración del sitio → Cámara → Permitir\n';
+                guide += '4. O toca el candado 🔒 → Permisos → Cámara → Permitir\n\n';
+            } else if (isSafari && isIOS) {
+                guide += '📱 Safari en iPhone/iPad:\n';
+                guide += '1. Cuando aparezca el popup, toca "Permitir"\n';
+                guide += '2. Si ya bloqueaste: Configuración → Safari → Cámara → Permitir\n';
+                guide += '3. O en la barra de direcciones: toca aA → Configuración del sitio web\n';
+                guide += '4. Asegúrate de que Safari esté actualizado\n\n';
+            } else if (isChrome) {
+                guide += '💻 Chrome en escritorio:\n';
+                guide += '1. Busca el ícono 🎥 en la barra de direcciones\n';
+                guide += '2. Selecciona "Permitir siempre"\n';
+                guide += '3. Si no aparece: chrome://settings/content/camera\n';
+                guide += '4. Agrega este sitio a "Permitir"\n\n';
+            } else {
+                guide += '🌐 En tu navegador:\n';
+                guide += '1. Busca un ícono de cámara 🎥 en la barra de direcciones\n';
+                guide += '2. Permite acceso cuando se solicite\n';
+                guide += '3. Verifica configuración de privacidad del navegador\n\n';
+            }
+            
+            guide += '🔧 SOLUCIONES ADICIONALES:\n';
+            guide += '• Cierra otras apps que usen la cámara (WhatsApp, TikTok, Zoom)\n';
+            guide += '• Reinicia completamente el navegador\n';
+            guide += '• Limpia caché y cookies del sitio\n';
+            guide += '• Verifica que tengas buena conexión a internet\n';
+            guide += '• Intenta en modo incógnito/privado\n';
+            guide += '• Usa la cámara trasera si es posible\n\n';
+            
+            guide += '📋 DESPUÉS DE DAR PERMISOS:\n';
+            guide += '1. Recarga esta página completamente (F5)\n';
+            guide += '2. Toca "INVOCAR MASCOTA AR" nuevamente\n';
+            guide += '3. Mantén el marcador bien iluminado y plano\n\n';
+            
+            guide += '🆘 SI NADA FUNCIONA:\n';
+            guide += '• Reinicia tu dispositivo\n';
+            guide += '• Actualiza tu navegador\n';
+            guide += '• Prueba con un dispositivo diferente\n';
+            guide += '• Verifica que tu dispositivo tenga cámara trasera';
+            
+            alert(guide);
+        }
+
+        // ====== INICIAR EXPERIENCIA AR MEJORADA ======
+        async function startARExperience() {
+            console.log('🐱 Iniciando Mascota Matemática AR Mejorada...');
+            
+            try {
+                document.getElementById('loadingOverlay').style.display = 'flex';
+                document.getElementById('statusText').textContent = 'Verificando compatibilidad del dispositivo...';
+                updateDebugInfo('arjsStatus', '🔍');
+                
+                // Verificaciones previas más detalladas
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    throw new Error('CAMERA_NOT_SUPPORTED');
+                }
+
+                if (!window.WebGLRenderingContext) {
+                    throw new Error('WEBGL_NOT_SUPPORTED');
+                }
+
+                document.getElementById('statusText').textContent = 'Verificando permisos de cámara...';
+                const permissionState = await checkCameraPermissions();
+                
+                if (permissionState === 'denied') {
+                    throw new Error('PERMISSION_DENIED_BEFORE');
+                }
+
+                const isSecureContext = window.isSecureContext;
+                const needsHTTPS = !isSecureContext && location.protocol !== 'file:';
+                
+                if (needsHTTPS) {
+                    console.warn('⚠️ Contexto no seguro detectado');
+                    document.getElementById('statusText').textContent = 'Contexto no seguro - puede haber problemas...';
+                }
+
+                document.getElementById('statusText').textContent = 'Configurando cámara optimizada para AR...';
+                
+                const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+                const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+                
+                if (isMobile) {
+                    if (isIOS) {
+                        document.getElementById('statusText').textContent = 'iOS detectado - Configurando para Safari...';
+                    } else {
+                        document.getElementById('statusText').textContent = 'Android detectado - Optimizando cámara trasera...';
+                    }
+                }
+
+                let stream;
+                let cameraConfig = { video: false };
+
+                try {
+                    // Configuración optimizada por dispositivo
+                    if (isMobile) {
+                        cameraConfig = { 
+                            video: { 
+                                facingMode: { ideal: 'environment' },
+                                width: { ideal: 1280, min: 640 },
+                                height: { ideal: 720, min: 480 },
+                                frameRate: { ideal: 30, min: 15 }
+                            } 
+                        };
+                    } else {
+                        cameraConfig = { 
+                            video: { 
+                                width: { ideal: 1920, min: 640 },
+                                height: { ideal: 1080, min: 480 },
+                                frameRate: { ideal: 30 }
+                            } 
+                        };
+                    }
+
+                    stream = await navigator.mediaDevices.getUserMedia(cameraConfig);
+                    console.log('📱 Cámara optimizada activada exitosamente');
+                    
+                } catch (error) {
+                    if (error.name === 'NotAllowedError') {
+                        throw error;
+                    }
+                    
+                    console.log('📱 Reintentando con configuración básica...');
+                    document.getElementById('statusText').textContent = 'Ajustando configuración de cámara...';
+                    
+                    try {
+                        stream = await navigator.mediaDevices.getUserMedia({ 
+                            video: { facingMode: 'environment' } 
+                        });
+                        console.log('📱 Cámara básica activada');
+                    } catch (basicError) {
+                        if (basicError.name === 'NotAllowedError') {
+                            throw basicError;
+                        }
+                        
+                        console.log('📱 Intento final con cualquier cámara...');
+                        stream = await navigator.mediaDevices.getUserMedia({ video: true });
+                        console.log('📱 Cámara genérica activada');
+                    }
+                }
+
+                const videoTrack = stream.getVideoTracks()[0];
+                console.log(`✅ Cámara activada: ${videoTrack.label}`);
+                console.log(`📹 Configuración: ${videoTrack.getSettings().width}x${videoTrack.getSettings().height}`);
+                
+                updateDebugInfo('cameraStatus', '✅');
+                
